@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Étiq — Générateur d'étiquettes</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=49" />
+</head>
+<body>
+  <section class="login-screen" id="loginScreen">
+    <div class="login-layout">
+      <aside class="login-aside" aria-hidden="true">
+        <div class="login-aside-inner">
+          <div class="login-brand">
+            <div class="logo logo-lg" title="Étiq">Étiq</div>
+            <div>
+              <p class="login-brand-name">Étiq</p>
+              <p class="login-brand-tag">Générateur d'étiquettes</p>
+            </div>
+          </div>
+          <p class="login-aside-lead">
+            Importez vos données, placez-les sur un modèle PDF et exportez vos étiquettes en quelques clics.
+          </p>
+          <ul class="login-features">
+            <li><span class="login-feature-icon" aria-hidden="true">📄</span> CSV, JSON et modèles PDF</li>
+            <li><span class="login-feature-icon" aria-hidden="true">🏷️</span> Mise en page visuelle</li>
+            <li><span class="login-feature-icon" aria-hidden="true">📤</span> Export PDF prêt à imprimer</li>
+          </ul>
+        </div>
+      </aside>
+
+      <div class="login-panel">
+        <header class="login-panel-head">
+          <div class="logo login-panel-logo" title="Étiq">Étiq</div>
+          <h1 id="loginTitle">Connexion</h1>
+          <p class="login-subtitle" id="loginSubtitle">Accédez à vos projets d'étiquettes.</p>
+        </header>
+
+        <form id="loginForm" class="login-form">
+          <label class="login-field">
+            <span class="login-field-label">Pseudo</span>
+            <input id="loginUsername" type="text" autocomplete="username" minlength="3" maxlength="80" pattern="[a-zA-Z0-9_-]+" placeholder="ex. thomas" required />
+          </label>
+          <label class="login-field">
+            <span class="login-field-label">Mot de passe</span>
+            <input id="loginPassword" type="password" autocomplete="current-password" minlength="10" maxlength="200" placeholder="10 caractères min., lettre + chiffre" required />
+          </label>
+          <button type="submit" class="btn btn-primary btn-block login-submit" id="loginSubmitBtn">Se connecter</button>
+        </form>
+
+        <div class="login-divider">
+          <span>ou</span>
+        </div>
+
+        <p class="login-switch">
+          <span class="login-switch-text">Pas encore de compte ?</span>
+          <button type="button" class="btn btn-ghost btn-block" id="loginToggleMode">Créer un compte</button>
+        </p>
+
+        <p id="loginError" class="login-error" hidden role="alert"></p>
+      </div>
+    </div>
+  </section>
+
+  <div id="appWorkspace" class="app-workspace" hidden>
+    <button type="button" class="chat-rail-btn" id="chatRailBtn" title="Discussion du modèle" aria-expanded="false" aria-controls="chatPanel" hidden>
+      <span class="chat-rail-icon" aria-hidden="true">💬</span>
+    </button>
+
+    <aside class="chat-panel" id="chatPanel" aria-label="Discussion du modèle" hidden>
+      <header class="chat-panel-head">
+        <h2 id="chatPanelTitle">Discussion</h2>
+        <button type="button" class="icon-btn" id="chatPanelClose" title="Fermer" aria-label="Fermer">×</button>
+      </header>
+
+      <div id="chatSetupNotice" class="chat-setup-notice" hidden>
+        <p><strong>Discussion indisponible</strong></p>
+        <p id="chatSetupNoticeText">Exécutez une fois install/migrations/migrate_template_chat.php sur le serveur, puis rechargez la page.</p>
+      </div>
+
+      <div id="chatPanelContent" class="chat-panel-content chat-template-panel">
+        <p id="chatTemplateHint" class="chat-hint">Discussion partagée entre les membres du projet pour ce modèle PDF.</p>
+        <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+        <form class="chat-send-form" id="chatSendForm">
+          <input type="text" id="chatMessageInput" maxlength="2000" placeholder="Votre message…" autocomplete="off" />
+          <button type="submit" class="btn btn-primary btn-sm">Envoyer</button>
+        </form>
+      </div>
+    </aside>
+
+    <button type="button" class="account-rail-btn" id="accountRailBtn" title="Mon compte" aria-expanded="false" aria-controls="accountPanel">
+      <span class="account-rail-icon" aria-hidden="true">👤</span>
+      <span class="account-rail-label">Mon compte</span>
+    </button>
+
+    <aside class="account-panel" id="accountPanel" aria-label="Mon compte" hidden>
+      <header class="account-panel-head">
+        <h2>Mon compte</h2>
+        <button type="button" class="icon-btn" id="accountPanelClose" title="Fermer" aria-label="Fermer">×</button>
+      </header>
+      <div class="account-panel-body">
+        <p class="account-pseudo">Pseudo : <strong id="accountPanelUsername"></strong></p>
+
+        <section class="account-section">
+          <h3>Nom affiché</h3>
+          <p class="account-hint">Optionnel — visible pour les autres utilisateurs.</p>
+          <label class="account-field">
+            <input type="text" id="accountDisplayName" maxlength="100" placeholder="Votre nom" autocomplete="name" />
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" id="accountSaveNameBtn">Enregistrer</button>
+        </section>
+
+        <section class="account-section">
+          <h3>Mot de passe</h3>
+          <label class="account-field">
+            <span>Mot de passe actuel</span>
+            <input type="password" id="accountCurrentPassword" autocomplete="current-password" />
+          </label>
+          <label class="account-field">
+            <span>Nouveau mot de passe</span>
+            <input type="password" id="accountNewPassword" autocomplete="new-password" />
+          </label>
+          <label class="account-field">
+            <span>Confirmer</span>
+            <input type="password" id="accountConfirmPassword" autocomplete="new-password" />
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" id="accountChangePasswordBtn">Changer le mot de passe</button>
+        </section>
+
+        <section class="account-section account-section-actions">
+          <button type="button" class="btn btn-ghost account-invitations-btn" id="accountInvitationsBtn" hidden>
+            <span aria-hidden="true">📬</span>
+            <span>Invitations</span>
+            <span class="account-invitations-badge" id="accountInvitationsBadge" hidden>0</span>
+          </button>
+          <button type="button" class="btn btn-danger" id="accountLogoutBtn">Déconnexion</button>
+        </section>
+
+        <p id="accountPanelStatus" class="account-status" hidden role="status"></p>
+      </div>
+    </aside>
+
+    <div class="app-content-wrap" id="appContentWrap">
+  <section class="project-screen" id="projectScreen" hidden>
+    <div class="projects-shell">
+      <header class="projects-header">
+        <div class="projects-header-brand">
+          <div class="logo" title="Étiq">Étiq</div>
+          <div>
+            <h1>Vos répertoires</h1>
+            <p class="subtitle">Chaque projet est un dossier — ouvrez-le pour accéder à ses modèles PDF.</p>
+          </div>
+        </div>
+        <div class="projects-header-actions">
+          <a href="admin.html" class="btn btn-ghost btn-small-inline" id="adminPanelBtn" hidden>Administration</a>
+        </div>
+      </header>
+
+      <form class="project-create-bar" id="projectCreateForm">
+        <input id="projectNameInput" type="text" maxlength="150" placeholder="Nouveau répertoire…" required />
+        <button type="submit" class="btn btn-primary">Créer</button>
+      </form>
+
+      <div class="projects-list-toolbar" id="projectsListToolbar">
+        <button type="button" class="btn btn-ghost btn-sm" id="projectsToggleSelectBtn">Sélectionner plusieurs</button>
+      </div>
+
+      <div class="projects-bulk-bar" id="projectsBulkBar" hidden>
+        <label class="projects-bulk-all">
+          <input type="checkbox" id="projectsSelectAll" />
+          <span>Tout sélectionner</span>
+        </label>
+        <span class="projects-bulk-count" id="projectsBulkCount">0 sélectionné</span>
+        <button type="button" class="btn btn-danger btn-sm" id="projectsBulkDeleteBtn" disabled>Supprimer la sélection</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="projectsBulkCancelBtn">Annuler</button>
+      </div>
+
+      <p id="projectStatus" class="project-status-msg">Chargement…</p>
+      <input type="file" id="projectTemplateUploadInput" accept="application/pdf,.pdf" hidden />
+      <div id="projectList" class="projects-browser"></div>
+      <footer class="projects-footer">
+        <span class="projects-user">Connecté : <strong id="loggedInAs"></strong></span>
+      </footer>
+    </div>
+  </section>
+
+  <div id="projectManageModal" class="modal" hidden>
+    <div class="modal-backdrop" data-pm-close></div>
+    <div class="modal-box project-manage-box">
+      <div class="modal-head">
+        <div>
+          <h3 id="projectManageTitle">Projet</h3>
+          <p class="modal-subtitle">Fichiers enregistrés sur le serveur.</p>
+        </div>
+        <button class="icon-btn" data-pm-close title="Fermer" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <div id="projectManageStatus" class="project-status"></div>
+
+        <section class="manage-section">
+          <div class="manage-head">
+            <h4>Fichiers CSV / JSON</h4>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="manageAddCsvBtn">Ajouter</button>
+            <input type="file" id="manageCsvInput" accept=".csv,.json,text/csv,application/json" hidden />
+          </div>
+          <div id="manageCsvList" class="manage-list"></div>
+        </section>
+
+        <section class="manage-section">
+          <div class="manage-head">
+            <h4>Modèles PDF</h4>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="manageAddTemplateBtn">Ajouter</button>
+            <input type="file" id="manageTemplateInput" accept="application/pdf,.pdf" hidden />
+          </div>
+          <div id="manageTemplateList" class="manage-list"></div>
+        </section>
+
+        <section class="manage-section" id="manageMembersSection" hidden>
+          <div class="manage-head">
+            <h4>Membres du projet</h4>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="manageInviteBtn">Inviter un membre</button>
+          </div>
+          <ul id="manageMembersList" class="members-list"></ul>
+        </section>
+
+        <section class="manage-section">
+          <div class="manage-head">
+            <h4>Actions</h4>
+          </div>
+          <button type="button" class="btn btn-ghost" id="manageDuplicateProjectBtn">Dupliquer ce projet</button>
+        </section>
+
+        <section class="manage-section manage-danger-zone" id="manageOwnerSection">
+          <h4>Zone sensible</h4>
+          <div class="manage-project-actions">
+            <input id="manageProjectNameInput" class="grp-input" maxlength="150" placeholder="Nom du projet" />
+            <button type="button" class="btn btn-ghost" id="manageRenameProjectBtn">Renommer</button>
+            <button type="button" class="btn btn-danger" id="manageDeleteProjectBtn">Supprimer le projet</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <header class="app-header app-shell" id="appHeader" hidden>
+    <div class="brand">
+      <div class="logo" title="Étiq">Étiq</div>
+      <div>
+        <h1 id="currentProjectName">Projet</h1>
+        <p class="subtitle">Importez les données, choisissez un modèle, placez les champs, exportez le PDF.</p>
+      </div>
+    </div>
+    <div class="app-header-actions">
+      <button type="button" class="btn btn-ghost open-chat-btn" title="Discussion du modèle" hidden>💬 Discussion</button>
+      <button type="button" class="btn btn-ghost" id="inviteMemberBtn" hidden>Inviter un membre</button>
+      <a href="admin.html" class="btn btn-ghost" id="adminPanelBtnApp" hidden>Administration</a>
+      <button type="button" class="btn btn-ghost" id="backProjectsBtn">Mes projets</button>
+    </div>
+  </header>
+
+  <main class="container app-shell" id="appMain" hidden>
+
+    <section class="project-access-card" id="projectMembersSection" hidden>
+      <div class="project-access-head">
+        <div>
+          <h2>Accès au projet</h2>
+          <p class="project-access-desc" id="projectMembersHint">Personnes ayant accès à ce projet.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="projectMembersInviteBtn" hidden>Inviter un membre</button>
+      </div>
+      <ul id="projectMembersList" class="members-list"></ul>
+      <div id="projectPendingBlock" class="project-pending-block" hidden>
+        <h3 class="project-pending-title">Invitations en attente</h3>
+        <ul id="projectPendingList" class="members-list"></ul>
+      </div>
+      <p id="projectMembersStatus" class="project-members-status" hidden></p>
+    </section>
+
+    <section class="setup-card" id="csvCard">
+      <div class="step-head">
+        <span class="step-num">Étape 1</span>
+        <h2>Données CSV / JSON</h2>
+      </div>
+      <p class="setup-desc">CSV : la première ligne = colonnes. JSON : un tableau d'objets — chaque clé = colonne, chaque objet = une étiquette.</p>
+      <div class="setup-actions">
+        <select id="csvSelect" class="template-select" aria-label="Choisir un fichier de données"></select>
+        <button type="button" class="btn btn-primary" id="csvBtn">Importer CSV ou JSON</button>
+        <input type="file" id="csvInput" accept=".csv,.json,text/csv,application/json" hidden />
+      </div>
+      <div id="csvStrip" class="templates-strip" hidden></div>
+      <p id="noCsvs" class="ac-hint">Aucun fichier — importez un CSV ou JSON pour commencer.</p>
+      <div id="csvStatus" class="csv-status" hidden></div>
+      <p class="ac-hint">ou glissez-déposez le fichier ici</p>
+    </section>
+
+    <section class="cal-section" id="calSection">
+      <div class="cal-section-head">
+        <div class="step-head">
+          <span class="step-num">Étape 2</span>
+          <h2>Mise en page et export</h2>
+        </div>
+        <div class="cal-actions">
+          <span id="calStatus" class="count-pill"></span>
+          <button id="calClearBtn" class="btn btn-ghost" type="button">Effacer les zones</button>
+          <button id="calSaveBtn" class="btn btn-ghost" type="button">💾 Enregistrer</button>
+          <button id="calPreviewBtn" class="btn btn-ghost" type="button">👁 Aperçu</button>
+          <button id="calExportBtn" class="btn btn-primary btn-export" type="button">📄 Exporter les étiquettes (PDF)</button>
+        </div>
+      </div>
+
+      <div id="calPlaceholder" class="cal-placeholder">
+        <p>Ouvrez un <strong>modèle PDF</strong> depuis le répertoire du projet (<strong>Mes projets</strong>), puis importez un <strong>CSV ou JSON</strong> pour placer les informations.</p>
+      </div>
+
+      <div id="calEditor" class="cal-main" hidden>
+        <aside class="cal-sidebar">
+          <h3>Champs</h3>
+          <p class="cal-help">Sélectionnez une colonne, puis dessinez un rectangle sur le modèle. Basculez texte ou code-barres avec le bouton à droite du nom.</p>
+
+          <div class="cal-fonts">
+            <button type="button" class="btn btn-ghost btn-small" id="importFontBtn">＋ Importer une police (.ttf, .otf)</button>
+            <input type="file" id="fontInput" accept=".ttf,.otf,font/ttf,font/otf,application/font-sfnt" hidden />
+            <div id="customFontsList" class="custom-fonts-list"></div>
+          </div>
+
+          <div class="cal-groups">
+            <button type="button" class="btn btn-ghost btn-small" id="createGroupBtn">＋ Créer un groupe de colonnes</button>
+          </div>
+
+          <ul id="calColumnList" class="cal-col-list"></ul>
+        </aside>
+
+        <div class="cal-workarea">
+          <div class="cal-stage-wrap">
+            <div id="calStage" class="cal-stage">
+              <canvas id="calCanvas"></canvas>
+              <div id="calOverlay" class="cal-overlay"></div>
+            </div>
+            <p id="calLoading" class="cal-loading" hidden>Chargement du modèle…</p>
+          </div>
+
+          <section class="sheet-panel" id="sheetPanel" aria-labelledby="sheetPanelTitle">
+            <h3 id="sheetPanelTitle">Imposition sur feuille</h3>
+            <p class="sheet-panel-desc">Prévisualisez le placement des étiquettes sur une feuille standard, puis exportez un PDF prêt à imprimer.</p>
+
+            <div class="sheet-controls">
+              <label class="sheet-field">
+                <span>Format</span>
+                <select id="sheetFormat" class="template-select">
+                  <option value="A4" selected>A4 (210 × 297 mm)</option>
+                  <option value="A3">A3 (297 × 420 mm)</option>
+                  <option value="A2">A2 (420 × 594 mm)</option>
+                  <option value="A1">A1 (594 × 841 mm)</option>
+                </select>
+              </label>
+              <label class="sheet-field">
+                <span>Orientation</span>
+                <select id="sheetOrientation" class="template-select">
+                  <option value="portrait" selected>Portrait</option>
+                  <option value="landscape">Paysage</option>
+                </select>
+              </label>
+              <label class="sheet-field sheet-field-narrow">
+                <span>Marge (mm)</span>
+                <input type="number" id="sheetMargin" min="0" max="50" step="1" value="5" />
+              </label>
+              <label class="sheet-field sheet-field-narrow">
+                <span>Espacement (mm)</span>
+                <input type="number" id="sheetGap" min="0" max="30" step="1" value="2" />
+              </label>
+            </div>
+
+            <div class="sheet-preview-wrap">
+              <div id="sheetPreview" class="sheet-preview" role="img" aria-label="Aperçu de l'imposition">
+                <div id="sheetPreviewPage" class="sheet-preview-page">
+                  <div id="sheetPreviewGrid" class="sheet-preview-grid"></div>
+                </div>
+              </div>
+              <p id="sheetPreviewHint" class="sheet-preview-hint"></p>
+            </div>
+
+            <p id="sheetStats" class="sheet-stats"></p>
+            <button type="button" id="sheetExportBtn" class="btn btn-primary btn-block btn-export-sheet" disabled>
+              Exporter en format A4
+            </button>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <details class="data-details" id="dataDetails" hidden>
+      <summary>Aperçu des données</summary>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span id="fileName" class="file-pill"></span>
+          <span id="rowCount" class="count-pill"></span>
+        </div>
+        <div class="toolbar-right">
+          <div class="search-wrap">
+            <span class="search-icon" aria-hidden="true">🔎</span>
+            <input type="search" id="searchInput" placeholder="Filtrer les lignes…" />
+          </div>
+          <button id="exportBtn" class="btn btn-ghost" type="button" title="Exporter le CSV filtré">Exporter CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="tableView">
+        <table id="dataTable"><thead></thead><tbody></tbody></table>
+      </div>
+    </details>
+
+    <div id="errorBox" class="error-box" hidden></div>
+  </main>
+    </div><!-- .app-content-wrap -->
+
+  </div><!-- #appWorkspace -->
+
+  <div id="invitationsModal" class="modal" hidden>
+    <div class="modal-backdrop" data-inv-close></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3>Boîte de réception</h3>
+          <p class="modal-subtitle">Invitations à rejoindre un projet partagé.</p>
+        </div>
+        <button class="icon-btn" type="button" data-inv-close title="Fermer" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <p id="invitationsEmpty" class="manage-empty" hidden>Aucune invitation en attente.</p>
+        <ul id="invitationsList" class="invitations-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="inviteMemberModal" class="modal" hidden>
+    <div class="modal-backdrop" data-invite-close></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3>Inviter un membre</h3>
+          <p class="modal-subtitle" id="inviteMemberSubtitle">Recherchez un utilisateur par pseudo.</p>
+        </div>
+        <button class="icon-btn" type="button" data-invite-close title="Fermer" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <label class="invite-role-label">
+          <span>Rôle du membre</span>
+          <select id="inviteMemberRole" class="template-select">
+            <option value="editor" selected>Éditeur — modification et export</option>
+            <option value="viewer">Lecteur — consultation et export uniquement</option>
+          </select>
+        </label>
+        <label class="invite-search-label">
+          <span>Pseudo</span>
+          <input type="search" id="inviteUserSearch" class="invite-search-input" placeholder="ex. thomas" autocomplete="off" minlength="2" />
+        </label>
+        <p id="inviteSearchHint" class="invite-search-hint">Saisissez au moins 2 caractères.</p>
+        <ul id="inviteUserResults" class="invite-user-results"></ul>
+        <p id="inviteMemberStatus" class="invite-member-status" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="groupModal" class="modal" hidden>
+    <div class="modal-backdrop" data-gclose></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="groupModalTitle">Groupe de colonnes</h3>
+        <button class="icon-btn" data-gclose title="Fermer" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <label class="grp-label" for="grpName">Nom (optionnel)</label>
+        <input id="grpName" class="grp-input" placeholder="ex. Dimensions" />
+
+        <label class="grp-label">Séparateur</label>
+        <div class="grp-sep-row">
+          <input id="grpSep" class="grp-input grp-sep" value=" x " />
+          <div class="grp-presets" id="grpPresets">
+            <button type="button" data-sep=" ">espace</button>
+            <button type="button" data-sep=" x ">×</button>
+            <button type="button" data-sep=" - ">−</button>
+            <button type="button" data-sep=" / ">/</button>
+            <button type="button" data-sep=", ">,</button>
+            <button type="button" data-sep=" | ">|</button>
+          </div>
+        </div>
+
+        <label class="grp-label">Colonnes (ordre d’affichage)</label>
+        <div id="grpCols" class="grp-cols"></div>
+
+        <div class="grp-preview-wrap">
+          <span class="grp-preview-label">Aperçu : </span>
+          <span id="grpPreview" class="grp-preview"></span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="grpDeleteBtn" class="btn btn-danger" type="button" hidden>Supprimer</button>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" data-gclose>Annuler</button>
+          <button id="grpSaveBtn" class="btn btn-primary" type="button">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="duplicateProjectModal" class="modal" hidden>
+    <div class="modal-backdrop" data-dup-close></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Dupliquer le projet</h3>
+        <button type="button" class="icon-btn" data-dup-close aria-label="Fermer">×</button>
+      </div>
+      <form id="duplicateProjectForm" class="modal-body modal-body-pad">
+        <label>
+          <span>Nom du nouveau projet</span>
+          <input type="text" id="duplicateProjectName" required />
+        </label>
+        <label class="check-label"><input type="checkbox" id="duplicateCopyMembers" checked /> Copier les membres</label>
+        <label class="check-label"><input type="checkbox" id="duplicateCopyChat" checked /> Copier les discussions par modèle</label>
+        <p class="modal-subtitle">Modèles PDF, données et polices sont toujours copiés.</p>
+      </form>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-dup-close>Annuler</button>
+        <div class="modal-actions">
+          <button type="submit" form="duplicateProjectForm" class="btn btn-primary">Dupliquer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="csvPreviewModal" class="modal" hidden>
+    <div class="modal-backdrop" data-csv-preview-close></div>
+    <div class="modal-box modal-box-lg">
+      <div class="modal-head">
+        <div>
+          <h3>Prévisualisation des données</h3>
+          <p class="modal-subtitle" id="csvPreviewMeta"></p>
+        </div>
+        <button type="button" class="icon-btn" data-csv-preview-close aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <div id="csvPreviewTableWrap" class="csv-preview-wrap"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-csv-preview-close>Annuler</button>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="csvPreviewConfirmBtn">Importer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="labelPreviewModal" class="modal" hidden>
+    <div class="modal-backdrop" data-preview-close></div>
+    <div class="modal-box label-preview-box">
+      <div class="modal-head">
+        <div>
+          <h3>Aperçu des étiquettes</h3>
+          <p class="modal-subtitle" id="labelPreviewSubtitle">3 premières étiquettes des données actuelles.</p>
+        </div>
+        <button class="icon-btn" type="button" data-preview-close title="Fermer" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <iframe id="labelPreviewFrame" class="label-preview-frame" title="Aperçu PDF"></iframe>
+        <p id="labelPreviewStatus" class="label-preview-status" hidden></p>
+        <div class="modal-actions label-preview-actions">
+          <button type="button" class="btn btn-ghost" data-preview-close>Fermer</button>
+          <button type="button" class="btn btn-primary" id="labelPreviewExportBtn">Exporter le PDF complet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="genOverlay" class="gen-overlay" hidden>
+    <div class="gen-box">
+      <div class="gen-spinner" aria-hidden="true"></div>
+      <p id="genText">Génération du PDF…</p>
+    </div>
+  </div>
+
+  <button type="button" class="theme-toggle" id="themeToggle" aria-label="Changer de thème">Mode sombre</button>
+
+  <script src="lib/pdf.min.js"></script>
+  <script src="lib/pdf-lib.min.js"></script>
+  <script src="lib/fontkit.umd.min.js"></script>
+  <script src="lib/JsBarcode.all.min.js"></script>
+  <script src="lib/qrious.min.js"></script>
+  <script src="assets/js/shared.js?v=49"></script>
+  <script src="assets/js/app.js?v=52"></script>
+</body>
+</html>

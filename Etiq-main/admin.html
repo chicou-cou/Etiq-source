@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Administration — Étiq</title>
+  <link rel="stylesheet" href="assets/css/styles.css?v=48" />
+  <link rel="stylesheet" href="assets/css/admin.css?v=17" />
+</head>
+<body>
+  <section class="login-screen" id="adminLoginScreen">
+    <div class="login-panel">
+      <div class="logo" title="Étiq">Étiq</div>
+      <h1>Administration</h1>
+      <p class="subtitle">Compte administrateur requis.</p>
+      <form id="adminLoginForm" class="login-form">
+        <label>
+          <span>Pseudo</span>
+          <input id="adminUsername" type="text" autocomplete="username" required />
+        </label>
+        <label>
+          <span>Mot de passe</span>
+          <input id="adminPassword" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+      </form>
+      <p id="adminLoginError" class="login-error" hidden></p>
+      <p class="admin-back-link"><a href="index.html">Retour à l’application</a></p>
+    </div>
+  </section>
+
+  <div class="admin-app" id="adminApp" hidden>
+    <header class="admin-header">
+      <div>
+        <h1>Administration</h1>
+        <p class="subtitle">Tout gérer depuis l’onglet Maintenance</p>
+      </div>
+      <div class="admin-header-actions">
+        <span class="admin-badge"><span id="adminLoggedAs"></span></span>
+        <a href="index.html" class="btn btn-ghost">Application</a>
+        <button type="button" class="btn btn-ghost" id="adminLogoutBtn">Déconnexion</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <details class="admin-tests-details">
+        <summary>
+          <span>Tests du site</span>
+          <span id="adminTestSummary" class="admin-meta"></span>
+        </summary>
+        <div class="admin-tests-inner">
+          <p class="admin-tests-desc">
+            Vérifie l’infrastructure, la maintenance admin, le partage, le chat par modèle, les uploads
+            (CSV, PDF, polices) et un parcours complet sur un projet temporaire créé puis supprimé.
+            Équivalent CLI : <code>php install/run_tests.php</code> (SSH).
+            Les tests marqués ○ sont ignorés si la fonctionnalité n’est pas encore migrée.
+          </p>
+          <button type="button" class="btn btn-primary" id="runSiteTestsBtn">Lancer les tests</button>
+          <ul id="adminTestResults" class="admin-test-results" hidden></ul>
+          <p id="adminTestStatus" class="admin-meta">Section repliable — ouvrez pour lancer les tests.</p>
+        </div>
+      </details>
+
+      <section class="admin-section admin-maint-section">
+        <div class="admin-section-head">
+          <h2>Maintenance du site</h2>
+          <div class="admin-section-head-right">
+            <span id="adminMaintMeta" class="admin-meta"></span>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="refreshMaintBtn">Actualiser</button>
+          </div>
+        </div>
+        <div class="admin-section-body admin-maint-body">
+          <div class="admin-maint-tabs" role="tablist">
+            <button type="button" class="admin-maint-tab is-active" data-maint-tab="dashboard" role="tab" aria-selected="true">Tableau de bord</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="storage" role="tab" aria-selected="false">Stockage</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="projects" role="tab" aria-selected="false">Projets</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="groups" role="tab" aria-selected="false">Groupes</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="messages" role="tab" aria-selected="false">Messages</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="inactive" role="tab" aria-selected="false">Comptes inactifs</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="users" role="tab" aria-selected="false">Utilisateurs</button>
+            <button type="button" class="admin-maint-tab" data-maint-tab="audit" role="tab" aria-selected="false">Journal</button>
+          </div>
+
+          <div id="maintDashboardPanel" class="admin-maint-panel" role="tabpanel">
+            <div id="maintDashboardAlerts" class="admin-health-alerts"></div>
+            <div id="maintDashboardSummary" class="admin-stat-grid"></div>
+            <p id="maintDashboardNote" class="admin-meta"></p>
+          </div>
+
+          <div id="maintStoragePanel" class="admin-maint-panel" hidden role="tabpanel">
+            <div id="maintStorageSummary" class="admin-stat-grid"></div>
+            <p id="maintStorageVolumeNote" class="admin-maint-note" hidden></p>
+            <div class="admin-maint-toolbar">
+              <button type="button" class="btn btn-danger btn-small-inline" id="cleanupOrphansBtn">Nettoyer les fichiers orphelins</button>
+              <button type="button" class="btn btn-danger btn-small-inline" id="cleanupOwnerlessProjectsBtn" hidden>Nettoyer les projets sans propriétaire</button>
+            </div>
+            <h3 class="admin-maint-subtitle">Répartition par projet</h3>
+            <div id="maintStorageProjects" class="admin-maint-table-wrap"></div>
+          </div>
+
+          <div id="maintProjectsPanel" class="admin-maint-panel" hidden role="tabpanel">
+            <div class="admin-maint-toolbar">
+              <span id="adminProjectCount" class="admin-meta"></span>
+              <select id="projectOwnerFilter" class="admin-filter" aria-label="Filtrer par propriétaire">
+                <option value="">Tous les propriétaires</option>
+              </select>
+              <button type="button" class="btn btn-danger btn-small-inline" id="cleanupOwnerlessProjectsBtnProjects" hidden>Nettoyer sans propriétaire</button>
+              <button type="button" class="btn btn-primary btn-small-inline" id="createProjectBtn">Nouveau projet</button>
+            </div>
+            <div id="projectsTableBody" class="admin-project-grid"></div>
+          </div>
+
+          <div id="maintGroupsPanel" class="admin-maint-panel" hidden role="tabpanel">
+            <p id="adminGroupsMeta" class="admin-meta"></p>
+            <p id="adminGroupsNotice" class="admin-meta" hidden></p>
+            <div id="adminGroupsBody" class="admin-social-list"></div>
+          </div>
+
+          <div id="maintMessagesPanel" class="admin-maint-panel" hidden role="tabpanel">
+            <div id="maintMessagesSummary" class="admin-stat-grid"></div>
+            <h3 class="admin-maint-subtitle">Discussions par modèle PDF</h3>
+            <div id="maintTemplateChats" class="admin-social-list"></div>
+            <h3 class="admin-maint-subtitle">Anciennes conversations 1:1</h3>
+            <p id="adminChatNotice" class="admin-meta" hidden></p>
+            <div id="adminChatBody" class="admin-social-list"></div>
+          </div>
+
+          <div id="maintInactivePanel" class="admin-maint-panel" hidden role="tabpanel">
+            <div class="admin-maint-toolbar">
+              <label class="admin-maint-filter">
+                Inactif depuis
+                <select id="inactiveDaysFilter" class="admin-filter">
+                  <option value="30">30 jours</option>
+                  <option value="90" selected>90 jours</option>
+                  <option value="180">180 jours</option>
+                  <option value="365">1 an</option>
+                </select>
+              </label>
+              <select id="inactiveModeFilter" class="admin-filter">
+                <option value="all">Tous les cas</option>
+                <option value="disabled">Comptes désactivés</option>
+                <option value="never_logged">Jamais connectés</option>
+                <option value="inactive_days">Connexion expirée</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-small-inline" id="inactiveSelectAllBtn">Tout sélectionner</button>
+              <button type="button" class="btn btn-ghost btn-small-inline" id="bulkDeactivateBtn">Désactiver la sélection</button>
+              <button type="button" class="btn btn-danger btn-small-inline" id="bulkDeleteInactiveBtn">Supprimer la sélection</button>
+            </div>
+            <p id="maintInactiveSummary" class="admin-meta"></p>
+            <div id="maintInactiveList" class="admin-maint-table-wrap"></div>
+          </div>
+
+          <div id="maintUsersPanel" class="admin-maint-panel" hidden role="tabpanel">
+            <p class="admin-users-password-note" id="adminUsersPasswordNote">
+              Les mots de passe ne sont jamais stockés en clair. Copiez-les immédiatement après création, modification ou import.
+            </p>
+            <div class="admin-maint-toolbar">
+              <span id="adminUserCount" class="admin-meta"></span>
+              <input type="search" id="userSearchInput" class="admin-search" placeholder="Rechercher un compte…" autocomplete="off" />
+              <button type="button" class="btn btn-ghost btn-small-inline" id="exportUsersBtn">Exporter CSV</button>
+              <button type="button" class="btn btn-ghost btn-small-inline" id="importPasswordsBtn">Importer CSV</button>
+              <button type="button" class="btn btn-ghost btn-small-inline" id="resetUnknownPasswordsBtn">Réinit. jamais connectés</button>
+              <button type="button" class="btn btn-primary btn-small-inline" id="createUserBtn">Nouveau compte</button>
+            </div>
+            <input type="file" id="importPasswordsInput" accept=".csv,text/csv,text/plain" hidden />
+            <div id="usersTableBody" class="admin-user-grid"></div>
+          </div>
+
+          <div id="maintAuditPanel" class="admin-maint-panel" hidden role="tabpanel">
+            <div class="admin-maint-toolbar">
+              <span id="maintAuditMeta" class="admin-meta"></span>
+              <button type="button" class="btn btn-ghost btn-small-inline" id="refreshAuditBtn">Actualiser</button>
+            </div>
+            <div id="maintAuditList" class="admin-maint-table-wrap"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="userModal" class="modal" hidden>
+    <div class="modal-backdrop" data-user-modal-close></div>
+    <div class="modal-box modal-box-lg">
+      <div class="modal-head">
+        <h3 id="userModalTitle">Compte</h3>
+        <button type="button" class="icon-btn" data-user-modal-close aria-label="Fermer">×</button>
+      </div>
+      <form id="userModalForm" class="modal-body modal-body-pad admin-form">
+        <input type="hidden" id="userModalId" value="" />
+        <label class="admin-field">
+          <span>Pseudo</span>
+          <input id="userModalUsername" type="text" pattern="[a-zA-Z0-9_-]+" minlength="3" maxlength="80" required />
+        </label>
+        <label class="admin-field">
+          <span>Nom affiché</span>
+          <input id="userModalDisplayName" type="text" maxlength="100" placeholder="Optionnel" />
+        </label>
+        <label class="admin-field">
+          <span id="userModalPasswordLabel">Mot de passe</span>
+          <div class="admin-password-row">
+            <input id="userModalPassword" type="password" minlength="10" maxlength="200" autocomplete="new-password" />
+            <button type="button" class="btn btn-ghost btn-small-inline" id="userModalPasswordToggle" title="Afficher ou masquer">Afficher</button>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="userModalPasswordGenerate" title="Générer un mot de passe">Générer</button>
+          </div>
+          <small class="admin-hint" id="userModalPasswordHint">Laisser vide pour ne pas changer (édition).</small>
+        </label>
+        <div class="admin-check-row">
+          <label><input type="checkbox" id="userModalActive" checked /> Compte actif</label>
+          <label><input type="checkbox" id="userModalAdmin" /> Administrateur</label>
+        </div>
+        <p id="userModalError" class="login-error" hidden></p>
+      </form>
+      <div id="userActivityPanel" class="admin-activity-panel" hidden>
+        <h4 class="admin-activity-title">Connexions</h4>
+        <p id="userActivityNotice" class="admin-hint" hidden></p>
+        <div id="userLastLogin" class="admin-activity-block"></div>
+        <div class="admin-activity-block">
+          <h4 class="admin-activity-title">Appareils connectés</h4>
+          <ul id="userActiveSessions" class="admin-file-list"></ul>
+        </div>
+        <div class="admin-activity-block">
+          <h4 class="admin-activity-title">Historique</h4>
+          <ul id="userLoginHistory" class="admin-file-list"></ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="userModalDeleteBtn" hidden>Supprimer</button>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-user-modal-close>Annuler</button>
+          <button type="submit" form="userModalForm" class="btn btn-primary" id="userModalSaveBtn">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="projectModal" class="modal" hidden>
+    <div class="modal-backdrop" data-project-modal-close></div>
+    <div class="modal-box modal-box-lg">
+      <div class="modal-head">
+        <div>
+          <h3 id="projectModalTitle">Projet</h3>
+          <p class="modal-subtitle" id="projectModalSubtitle"></p>
+        </div>
+        <button type="button" class="icon-btn" data-project-modal-close aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <form id="projectModalMetaForm" class="admin-form admin-form-inline">
+          <input type="hidden" id="projectModalId" value="" />
+          <label class="admin-field admin-field-grow">
+            <span>Nom</span>
+            <input id="projectModalName" type="text" maxlength="150" required />
+          </label>
+          <label class="admin-field admin-field-grow">
+            <span>Propriétaire</span>
+            <select id="projectModalOwner"></select>
+          </label>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </form>
+        <p id="projectModalError" class="login-error" hidden></p>
+        <div class="admin-file-section">
+          <div class="admin-file-head">
+            <h4>CSV</h4>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="projectAddCsvBtn">Ajouter</button>
+            <input type="file" id="projectCsvInput" accept=".csv,.json,text/csv,application/json" hidden />
+          </div>
+          <ul id="projectCsvList" class="admin-file-list"></ul>
+        </div>
+        <div class="admin-file-section">
+          <div class="admin-file-head">
+            <h4>Modèles PDF</h4>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="projectAddPdfBtn">Ajouter</button>
+            <input type="file" id="projectPdfInput" accept="application/pdf,.pdf" hidden />
+          </div>
+          <ul id="projectPdfList" class="admin-file-list"></ul>
+        </div>
+        <div class="admin-file-section">
+          <div class="admin-file-head">
+            <h4>Polices</h4>
+            <button type="button" class="btn btn-ghost btn-small-inline" id="projectAddFontBtn">Ajouter</button>
+            <input type="file" id="projectFontInput" accept=".ttf,.otf" hidden />
+          </div>
+          <ul id="projectFontList" class="admin-file-list"></ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a href="index.html" class="btn btn-ghost" id="projectOpenAppLink" target="_blank" rel="noopener">Ouvrir dans l’app</a>
+        <button type="button" class="btn btn-danger" id="projectModalDeleteBtn">Supprimer</button>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-project-modal-close>Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="createProjectModal" class="modal" hidden>
+    <div class="modal-backdrop" data-create-project-close></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Nouveau projet</h3>
+        <button type="button" class="icon-btn" data-create-project-close aria-label="Fermer">×</button>
+      </div>
+      <form id="createProjectForm" class="modal-body modal-body-pad admin-form">
+        <label class="admin-field">
+          <span>Nom</span>
+          <input id="createProjectName" type="text" maxlength="150" required />
+        </label>
+        <label class="admin-field">
+          <span>Propriétaire</span>
+          <select id="createProjectOwner">
+            <option value="">Non assigné</option>
+          </select>
+        </label>
+        <p id="createProjectError" class="login-error" hidden></p>
+      </form>
+      <div class="modal-foot">
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-create-project-close>Annuler</button>
+          <button type="submit" form="createProjectForm" class="btn btn-primary">Créer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="conversationModal" class="modal" hidden>
+    <div class="modal-backdrop" data-conv-modal-close></div>
+    <div class="modal-box modal-box-lg">
+      <div class="modal-head">
+        <h3 id="conversationModalTitle">Conversation</h3>
+        <button type="button" class="icon-btn" data-conv-modal-close aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body modal-body-pad">
+        <ul id="conversationMessagesList" class="admin-conv-messages"></ul>
+      </div>
+      <div class="modal-foot">
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-conv-modal-close>Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/shared.js?v=49"></script>
+  <script src="assets/js/admin.js?v=54"></script>
+</body>
+</html>
